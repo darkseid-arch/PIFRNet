@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "Please cite the PIFRNet paper when using this software."
+title: "PIFRNet: Position Information Guided Feature Reconstruction Network"
+type: software
+authors:
+  - family-names: Wang
+    given-names: Zhen
+  - family-names: Li
+    given-names: Ruixiang
+  - family-names: Wang
+    given-names: Xiaotian
+  - family-names: Xu
+    given-names: Nan
+  - family-names: You
+    given-names: Zhuhong
+preferred-citation:
+  type: article
+  title: "PIFRNet: Position Information Guided Feature Reconstruction Network for Salient Object Detection in Remote Sensing Images"
+  authors:
+    - family-names: Wang
+      given-names: Zhen
+    - family-names: Li
+      given-names: Ruixiang
+    - family-names: Wang
+      given-names: Xiaotian
+    - family-names: Xu
+      given-names: Nan
+    - family-names: You
+      given-names: Zhuhong
+  journal: "IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing"
+  volume: 18
+  start: 17787
+  end: 17804
+  year: 2025
+  doi: 10.1109/JSTARS.2025.3582927
