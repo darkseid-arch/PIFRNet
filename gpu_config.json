@@ -1,0 +1,29 @@
+{
+  "model": {
+    "cnn": "resnet101",
+    "pvt": "pvt_v2_b2",
+    "channels": 64,
+    "pretrained_cnn": false,
+    "pretrained_pvt": false,
+    "attention_heads": 4,
+    "query_chunk": 128,
+    "relative_capacity": 256,
+    "checkpoint_attention": true,
+    "msam_window": 8,
+    "coordinate_reduction": 16,
+    "reconstruction_kernel": 5
+  },
+  "training": {
+    "epochs": 95,
+    "batch_size": 2,
+    "size": 256,
+    "lr": 1e-05,
+    "weight_decay": 0.05,
+    "optimizer": "adam",
+    "momentum": 0.9,
+    "poly_power": 0.9,
+    "augment": true,
+    "grad_clip": 5.0,
+    "seed": 42
+  }
+}

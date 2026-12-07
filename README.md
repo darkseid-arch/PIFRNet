@@ -40,6 +40,10 @@ PSSAM uses the complete global pixel relationship at its input scale. Query chun
 
 The paper contains ambiguous routing descriptions and some conflicting training details. [IMPLEMENTATION.md](IMPLEMENTATION.md) maps equations to code and distinguishes stated settings from the explicit choices in this release.
 
+## GPU training and validation
+
+See [GPU.md](GPU.md) for CUDA wheel installation, device diagnostics, dataset requirements, smaller-batch starting profiles, training/validation commands and memory troubleshooting. The shared entry points are `python gpu.py doctor`, `python gpu.py train ...` and `python gpu.py validate ...`. This GPU update was statically reviewed; no local model training or GPU execution was performed.
+
 ## Installation
 
 Use Python 3.10+ and a matching PyTorch/TorchVision pair. Completed checks used Python 3.12.16, PyTorch 2.5.1+cpu, TorchVision 0.20.1+cpu and timm 1.0.31.

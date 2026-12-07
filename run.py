@@ -9,6 +9,7 @@ import random
 import numpy as np
 from PIL import Image
 import torch
+from gpu_runtime import Precision, floats, require_device
 from torch.utils.data import DataLoader
 
 from pifrnet import ModelConfig, PIFRNet
@@ -41,7 +42,8 @@ def train(args):
     cfg = ModelConfig(**config.get("model", {}))
     options = config.get("training", {})
     seed_everything(options.get("seed", 42))
-    device = device_for(args.device)
+    device = require_device(args.device)
+    precision = Precision(device, getattr(args, "precision", "fp32"))
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
     if (output/"last.pt").exists() and not args.resume:
@@ -56,9 +58,9 @@ def train(args):
     validate_disjoint(training, validation)
     generator = torch.Generator().manual_seed(options.get("seed", 42))
     loader = DataLoader(training, batch_size=batch_size, shuffle=True, num_workers=args.workers,
-                        worker_init_fn=worker_seed, generator=generator, collate_fn=collate)
+                        worker_init_fn=worker_seed, generator=generator, collate_fn=collate, pin_memory=device.type == "cuda")
     val_loader = DataLoader(validation, batch_size=batch_size, num_workers=args.workers,
-                            worker_init_fn=worker_seed, collate_fn=collate)
+                            worker_init_fn=worker_seed, collate_fn=collate, pin_memory=device.type == "cuda")
     resume = torch.load(args.resume, map_location="cpu", weights_only=True) if args.resume else None
     model = PIFRNet(replace(cfg, pretrained_cnn=False, pretrained_pvt=False) if resume else cfg).to(device)
     learning_rate, decay = options.get("lr", 1e-5), options.get("weight_decay", .05)
@@ -84,6 +86,7 @@ def train(args):
         optimizer.load_state_dict(resume["optimizer"])
         start, best = resume["epoch"]+1, resume["best_validation_loss"]
         restore_rng(resume["rng"], generator)
+        precision.restore(resume)
     write_json(output/"config.json", signature)
     criterion = SaliencyLoss()
     total_steps = epochs*len(loader)
@@ -100,15 +103,15 @@ def train(args):
                         group["lr"] = rate
                 images, masks = images.to(device), masks.to(device)
                 with torch.set_grad_enabled(phase == "train"):
-                    prediction = model(images)
+                    with precision.autocast():
+                        prediction = model(images)
+                    prediction = floats(prediction)
                     loss = criterion(prediction, masks)
                     if not torch.isfinite(loss["total"]):
                         raise FloatingPointError(f"Nonfinite {phase} loss at epoch {epoch+1}")
                     if phase == "train":
                         optimizer.zero_grad(set_to_none=True)
-                        loss["total"].backward()
-                        torch.nn.utils.clip_grad_norm_(model.parameters(), options.get("grad_clip", 5.), error_if_nonfinite=True)
-                        optimizer.step()
+                        precision.backward_step(loss["total"], optimizer, model.parameters(), options.get("grad_clip", 5.))
                 total += loss["total"].detach().item()*len(images)
                 stage_totals += np.array([v.detach().item() for v in loss["stages"]])*len(images)
                 mae += (prediction["logits"].detach().sigmoid()-masks).abs().mean().item()*len(images)
@@ -118,7 +121,7 @@ def train(args):
         improved = record["val"]["loss"] < best
         best = min(best, record["val"]["loss"])
         state = {"model": model.state_dict(), "model_config": cfg.to_dict(), "optimizer": optimizer.state_dict(),
-                 "epoch": epoch, "best_validation_loss": best, "training_signature": signature, "rng": capture_rng(generator)}
+                 "epoch": epoch, "best_validation_loss": best, "training_signature": signature, "rng": capture_rng(generator), **precision.state()}
         atomic_save(state, output/"last.pt")
         if improved:
             atomic_save(state, output/"best.pt")
@@ -179,6 +182,7 @@ def main():
     training.add_argument("--epochs", type=int)
     training.add_argument("--batch-size", type=int)
     training.add_argument("--workers", type=int, default=0)
+    training.add_argument("--precision", choices=["fp32", "fp16", "bf16"], default="fp32")
     evaluation = sub.add_parser("evaluate")
     evaluation.add_argument("--manifest", required=True)
     evaluation.add_argument("--raw-metrics", action="store_true")
