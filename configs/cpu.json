@@ -1,0 +1,4 @@
+{
+  "model": {"cnn": "tiny", "pvt": "tiny", "channels": 16, "pretrained_cnn": false, "pretrained_pvt": false, "attention_heads": 2, "query_chunk": 128, "checkpoint_attention": false, "msam_window": 4, "reconstruction_kernel": 3},
+  "training": {"epochs": 3, "batch_size": 2, "size": 64, "lr": 0.001, "weight_decay": 0.0, "optimizer": "adam", "poly_power": 0.9, "augment": true, "seed": 42}
+}
